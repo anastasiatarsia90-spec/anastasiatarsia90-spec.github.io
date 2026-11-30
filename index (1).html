@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nel cestino giusto</title>
+<style>
+:root{color-scheme:light;--bg:#f2f5f1;--ink:#241a16;--green:#245c4a;--card:#fff;--ok:#17603f;--no:#a23b1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Arial,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font:700 2rem/1.1 Georgia,serif;margin:4px 0 8px}
+h2{font:700 1.35rem/1.2 Georgia,serif;margin:8px 0}
+p{margin:8px 0}
+.top{display:flex;justify-content:space-between;font-weight:700}
+.bar{height:8px;background:#d5ded4;border-radius:8px;margin:8px 0 12px}
+.bar i{display:block;height:100%;background:var(--green);border-radius:8px;transition:width .3s}
+.card{background:var(--card);border-radius:16px;padding:16px;text-align:center}
+.item svg{width:150px;height:110px;display:block;margin:0 auto;transition:transform .45s ease-in,opacity .45s}
+.item svg.go{transform:translateY(90px) scale(.2);opacity:0}
+.bins{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+button{font:700 1rem system-ui,Arial,sans-serif;border:0;border-radius:14px;cursor:pointer;touch-action:manipulation}
+.bin{background:var(--card);color:var(--ink);padding:10px 4px;border:3px solid transparent}
+.bin svg{width:64px;height:68px;display:block;margin:0 auto 4px}
+.bin:disabled{cursor:default;opacity:.45}
+.bin.right{opacity:1;border-color:var(--ok);background:#e2f2e8}
+.bin.wrong{opacity:1;border-color:var(--no);background:#fbe9e3}
+.big{background:var(--green);color:#fff;width:100%;padding:15px;margin-top:12px;font-size:1.1rem}
+.msg{border-radius:14px;padding:12px;margin-top:12px;background:var(--card)}
+.msg strong{display:block;font-size:1.2rem}
+.score{font:700 4rem/1 Georgia,serif;color:var(--green);margin:12px 0}
+small{display:block;margin-top:16px;opacity:.8}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div id="app" aria-live="polite"></div>
+<small>Gioco creato da Anastasia Tarsia e Lucrezia Vernazzani per un progetto universitario di Diritto della sostenibilità. Non è un contenuto di Lavazza. Le regole sono indicative: la raccolta cambia da Comune a Comune, controlla sempre l’etichetta e il gestore locale.</small>
+</main>
+<script>
+const S='stroke="#241a16" stroke-width="4"';
+const cup=(a,b,x='')=>`<path d="M45 30H155L137 95Q134 103 124 103H76Q66 103 63 95Z" fill="${a}" ${S}/><rect x="32" y="18" width="136" height="14" rx="6" fill="${b}" ${S}/>${x}`;
+const ART={
+alu:cup('#c9ced1','#aab4ad','<path d="M75 42L84 92M100 42V94M125 42L116 92" stroke="#fff" stroke-width="5"/>'),
+plast:cup('#e8b04b','#c98f2e'),
+comp:cup('#b9d3c5','#8a9a8f',`<path d="M80 82Q80 45 122 45Q122 85 80 82ZM80 82L110 56" fill="#245c4a" ${S}/>`),
+tab:`<ellipse cx="100" cy="72" rx="62" ry="27" fill="#4a2f24" ${S}/><ellipse cx="100" cy="54" rx="62" ry="27" fill="#7a5c4d" ${S}/>`,
+fondi:`<path d="M30 95Q55 40 80 62Q100 18 125 60Q150 45 172 95Z" fill="#5b3a29" ${S}/>`,
+box:`<path d="M45 38H125V102H45Z" fill="#c79a6b" ${S}/><path d="M125 38L155 18V82L125 102Z" fill="#a97d52" ${S}/><path d="M45 38L75 18H155L125 38Z" fill="#dab489" ${S}/>`,
+film:`<path d="M40 35Q70 15 98 33T165 30L150 90Q115 108 92 88T48 95Z" fill="#cfe3ee" ${S}/><path d="M65 48L90 74M110 43L140 75" stroke="#fff" stroke-width="6"/>`,
+bag:`<path d="M55 22H145L155 104H45Z" fill="#245c4a" ${S}/><rect x="55" y="10" width="90" height="16" fill="#b9d3c5" ${S}/><circle cx="100" cy="65" r="17" fill="#f2f5f1"/>`,
+tin:`<rect x="55" y="20" width="90" height="82" rx="8" fill="#b8c0c4" ${S}/><ellipse cx="100" cy="21" rx="45" ry="9" fill="#dde2e4" ${S}/><rect x="55" y="48" width="90" height="32" fill="#245c4a"/>`};
+const BINS=[['Carta','#2563a8'],['Plastica e metalli','#e0b21f'],['Organico','#7b4a2c'],['Indifferenziato','#6b7075']];
+const binSvg=c=>`<svg viewBox="0 0 64 68" aria-hidden="true"><rect x="22" y="2" width="20" height="8" rx="3" fill="${c}" ${S}/><rect x="4" y="9" width="56" height="10" rx="3" fill="${c}" ${S}/><path d="M9 19H55L50 62Q49 66 45 66H19Q15 66 14 62Z" fill="${c}" ${S}/><path d="M23 29V55M32 29V55M41 29V55" stroke="#fff" stroke-width="3"/></svg>`;
+const ITEMS=[
+['alu','Capsula in alluminio','Il Comune la accetta con i metalli.',1,'L’alluminio si ricicla. Il contenitore cambia da Comune a Comune: controlla le regole locali.'],
+['plast','Capsula in plastica','Il Comune la accetta con la plastica.',1,'Dal 12 agosto 2026 le capsule sono imballaggi per l’UE. Segui sempre le istruzioni locali.'],
+['comp','Capsula compostabile certificata','Marchio UNI EN 13432, ammessa dal Comune.',2,'Va nell’organico. Compostabile non vuol dire compost di casa.'],
+['tab','Tab Tablì usata','È fatta solo di caffè.',2,'Non ha una capsula: va nell’organico.'],
+['fondi','Fondi di caffè','Quelli della moka.',2,'Sono scarti organici.'],
+['box','Astuccio di cartone','Pulito e vuoto.',0,'Carta e cartone puliti vanno nella carta.'],
+['film','Pellicola di plastica','L’etichetta dice: raccolta plastica.',1,'Separala dalla scatola e mettila con la plastica.'],
+['bag','Sacchetto a più strati','Strati non separabili; l’etichetta dice: indifferenziato.',3,'In questo caso comanda l’etichetta. Altri sacchetti possono andare nella plastica o nella carta.'],
+['tin','Barattolo di caffè in metallo','Vuoto.',1,'I metalli si riciclano con la raccolta prevista dal Comune, qui plastica e metalli.']];
+const app=document.getElementById('app');
+let deck,i,score,streak,good;
+function start(){deck=[...ITEMS];for(let j=deck.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[deck[j],deck[k]]=[deck[k],deck[j]]}i=score=streak=good=0;turn()}
+function intro(){app.innerHTML=`<h1>Nel cestino giusto</h1><div class="card item"><svg viewBox="0 0 200 115">${ART.alu}</svg><p>Hai appena bevuto il caffè: <b>dove butti capsula e confezione?</b></p><p>${ITEMS.length} oggetti. Ogni risposta giusta vale <b>10 punti</b>, e dalla terza di fila ne guadagni <b>5 in più</b>.</p></div><button class="big" id="go">Gioca</button>`;document.getElementById('go').onclick=start}
+function turn(){
+ const [art,name,hint,ans,why]=deck[i];
+ app.innerHTML=`<div class="top"><span>Oggetto ${i+1} di ${deck.length}</span><span id="pts">Punti: ${score}</span></div><div class="bar"><i style="width:${i/deck.length*100}%"></i></div><div class="card item"><svg id="obj" viewBox="0 0 200 115" role="img" aria-label="${name}">${ART[art]}</svg><h2>${name}</h2><p>${hint}</p></div><div class="bins">${BINS.map((b,n)=>`<button class="bin" data-n="${n}">${binSvg(b[1])}${b[0]}</button>`).join('')}</div><div id="fb"></div>`;
+ const bs=[...app.querySelectorAll('.bin')];
+ bs.forEach(b=>b.onclick=()=>{
+  const n=+b.dataset.n,ok=n===ans;bs.forEach(x=>x.disabled=true);bs[ans].classList.add('right');
+  let gain=0;if(ok){good++;streak++;gain=10+(streak>=3?5:0);score+=gain;document.getElementById('obj').classList.add('go')}else{streak=0;b.classList.add('wrong')}
+  document.getElementById('pts').textContent='Punti: '+score;
+  const fb=document.getElementById('fb');
+  fb.innerHTML=`<div class="msg"><strong style="color:var(${ok?'--ok':'--no'})">${ok?'Giusto! +'+gain+' punti':'Sbagliato: va in «'+BINS[ans][0]+'»'}</strong>${why}</div><button class="big" id="next">${i===deck.length-1?'Vedi il punteggio':'Avanti'}</button>`;
+  const nx=document.getElementById('next');nx.onclick=()=>{i++;i<deck.length?turn():end()};nx.scrollIntoView({behavior:'smooth',block:'end'})});
+ window.scrollTo(0,0)}
+function end(){
+ const title=good===deck.length?'Campione della differenziata':good>=6?'Ottimo lavoro':'Si può migliorare';
+ app.innerHTML=`<div class="card"><h1>${title}</h1><div class="score">${score}</div><p>punti · ${good} risposte giuste su ${deck.length}</p><p>Il segreto: separare i pezzi, leggere l’etichetta, seguire le regole del Comune.</p></div><button class="big" id="again">Rigioca</button>`;document.getElementById('again').onclick=start;window.scrollTo(0,0)}
+intro();
+</script>
+</body>
+</html>
